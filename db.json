@@ -1,0 +1,41 @@
+{
+  "users": [
+    {
+      "id": "2cfa466035d1d5c2da",
+      "name": "admin",
+      "email": "admin@gmail.com",
+      "salt": "93ba5fc7f729a4facf0fe7366ce5e994",
+      "passwordHash": "7f7fe90340bc8d55d7889684a749ec4a293bcbade7c8f045c853744c8c388cb596caf608e7437df4a765aa8bcc3009f7a2faf9ce78439bd7d1d7cdf3f4a400be",
+      "createdAt": "2026-07-03T07:54:36.103Z"
+    }
+  ],
+  "projects": [
+    {
+      "id": "4fee6298530313c9b7",
+      "ownerId": "2cfa466035d1d5c2da",
+      "ownerName": "admin",
+      "name": "cloudvault",
+      "description": "",
+      "techStack": "",
+      "status": "In Progress",
+      "isPublic": true,
+      "shareToken": "79b6ce756be8f540",
+      "files": {},
+      "createdAt": "2026-07-03T07:55:02.131Z",
+      "updatedAt": "2026-07-03T07:55:02.131Z"
+    }
+  ],
+  "activity": [
+    {
+      "id": "683ff698fea355e770",
+      "projectId": "4fee6298530313c9b7",
+      "userName": "admin",
+      "action": "created project",
+      "detail": "cloudvault",
+      "at": "2026-07-03T07:55:02.131Z"
+    }
+  ],
+  "sessions": {
+    "09b7802fca1e25ae5470d136ca9c5ac6bfba7a308c3b00ed": "2cfa466035d1d5c2da"
+  }
+}

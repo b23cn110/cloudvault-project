@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CloudVault</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root{
+    --bg:#eef1f7; --surface:#ffffff; --surface-sunk:#e4e9f2;
+    --ink:#1b2436; --ink-soft:#69728c; --ink-faint:#9aa2b8;
+    --indigo:#3d4f91; --indigo-deep:#2c3a6e; --coral:#ea7554; --coral-deep:#d15f3d;
+    --line:#dbe1ec; --success:#2f9e6e; --danger:#c94a3a;
+    --shadow: 0 1px 2px rgba(27,36,54,.06), 0 6px 20px rgba(27,36,54,.05);
+    --serif:'Fraunces', Georgia, serif;
+    --sans:'Inter', -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    --mono:'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+    --r: 10px;
+  }
+  html.dark{
+    --bg:#11141d; --surface:#181c28; --surface-sunk:#1f2432;
+    --ink:#e9ecf5; --ink-soft:#a2a9bd; --ink-faint:#6b7288;
+    --indigo:#7c8ee8; --indigo-deep:#a3b0f0; --coral:#f28a68; --coral-deep:#f6a488;
+    --line:#2a3040; --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);transition:background .2s,color .2s;}
+  a{color:inherit;}
+  ::selection{background:var(--coral); color:#fff;}
+  .app{min-height:100vh;display:flex;}
+
+  /* ---------- Sidebar rail ---------- */
+  nav.rail{
+    width:220px; flex:none; background:var(--surface); border-right:1px solid var(--line);
+    display:flex; flex-direction:column; padding:22px 16px; gap:4px;
+  }
+  .rail-brand{display:flex; align-items:center; gap:9px; font-family:var(--serif); font-weight:700; font-size:19px; padding:4px 8px 22px;}
+  .rail-brand .cloud{width:24px; height:24px; flex:none; position:relative;}
+  .rail-brand .cloud svg{width:100%; height:100%;}
+  .rail-link{
+    display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:7px; font-size:14px;
+    color:var(--ink-soft); cursor:pointer; font-weight:500;
+  }
+  .rail-link .dot{width:6px; height:6px; border-radius:50%; background:currentColor; opacity:.4; flex:none;}
+  .rail-link:hover{background:var(--surface-sunk); color:var(--ink);}
+  .rail-link.active{background:var(--indigo); color:#fff;}
+  .rail-link.active .dot{background:#fff; opacity:1;}
+  .rail-spacer{flex:1;}
+  .rail-bottom{display:flex; flex-direction:column; gap:4px; border-top:1px solid var(--line); padding-top:12px;}
+  .theme-toggle{
+    display:flex; align-items:center; justify-content:space-between; padding:9px 10px; font-size:13px;
+    color:var(--ink-soft); cursor:pointer; border-radius:7px;
+  }
+  .theme-toggle:hover{background:var(--surface-sunk);}
+  .switch{width:32px; height:18px; background:var(--surface-sunk); border-radius:20px; position:relative; flex:none; border:1px solid var(--line);}
+  .switch::after{content:"";position:absolute; top:1px; left:1px; width:14px; height:14px; border-radius:50%; background:var(--ink-faint); transition:transform .15s;}
+  html.dark .switch::after{transform:translateX(14px); background:var(--coral);}
+  .user-chip{display:flex; align-items:center; gap:9px; padding:9px 10px; border-radius:7px; cursor:pointer;}
+  .user-chip:hover{background:var(--surface-sunk);}
+  .avatar{width:26px; height:26px; border-radius:50%; background:var(--indigo); color:#fff; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; flex:none;}
+  .user-chip .name{font-size:13px; font-weight:600; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+
+  main.content{flex:1; padding:34px 40px; max-width:1100px; min-width:0;}
+
+  /* ---------- Auth screen ---------- */
+  .auth-wrap{min-height:100vh; display:flex; align-items:center; justify-content:center; background:var(--bg); position:relative; overflow:hidden;}
+  .auth-wrap .drift{position:absolute; border-radius:50%; filter:blur(60px); opacity:.35; pointer-events:none;}
+  .auth-wrap .drift.d1{width:420px; height:420px; background:var(--indigo); top:-140px; left:-120px;}
+  .auth-wrap .drift.d2{width:340px; height:340px; background:var(--coral); bottom:-120px; right:-100px;}
+  .auth-card{
+    background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:44px;
+    width:400px; box-shadow:var(--shadow); position:relative; z-index:1;
+  }
+  .auth-brand{display:flex; align-items:center; gap:10px; margin-bottom:22px;}
+  .auth-brand .cloud{width:30px; height:30px;}
+  .auth-brand span{font-family:var(--serif); font-weight:700; font-size:22px;}
+  .auth-card h1{font-family:var(--serif); font-size:25px; font-weight:600; margin:0 0 6px; line-height:1.25;}
+  .auth-card p.sub{color:var(--ink-soft); font-size:13.5px; margin:0 0 26px; line-height:1.5;}
+  .tabs{display:flex; gap:0; margin-bottom:22px; background:var(--surface-sunk); border-radius:9px; padding:3px;}
+  .tabs button{
+    flex:1; background:none; border:none; padding:9px 0; font-family:var(--sans); font-size:13px; font-weight:600;
+    color:var(--ink-soft); cursor:pointer; border-radius:7px;
+  }
+  .tabs button.active{background:var(--surface); color:var(--ink); box-shadow:var(--shadow);}
+  label{display:block; font-size:11px; font-family:var(--mono); text-transform:uppercase; letter-spacing:.06em; color:var(--ink-faint); margin:15px 0 6px;}
+  input, textarea, select{
+    width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font-size:14px; font-family:var(--sans);
+    background:var(--surface); color:var(--ink);
+  }
+  input:focus, textarea:focus, select:focus{outline:none; border-color:var(--indigo); box-shadow:0 0 0 3px rgba(61,79,145,.12);}
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px; background:var(--indigo); color:#fff; border:none; padding:11px 18px;
+    border-radius:8px; font-size:13.5px; font-weight:600; cursor:pointer; text-align:center; transition:background .15s, transform .1s;
+  }
+  .btn:hover{background:var(--indigo-deep);}
+  .btn:active{transform:scale(.98);}
+  .btn.coral{background:var(--coral);}
+  .btn.coral:hover{background:var(--coral-deep);}
+  .btn.ghost{background:none; border:1px solid var(--line); color:var(--ink);}
+  .btn.ghost:hover{background:var(--surface-sunk);}
+  .btn.danger{background:var(--danger); color:#fff;}
+  .btn.sm{padding:7px 12px; font-size:12.5px;}
+  .btn.full{width:100%; margin-top:20px;}
+  .error-msg{color:var(--danger); font-size:12.5px; margin-top:12px; font-family:var(--mono); background:rgba(201,74,58,.08); padding:8px 10px; border-radius:6px;}
+
+  /* ---------- Stats strip ---------- */
+  .stats{display:flex; gap:14px; margin-bottom:26px; flex-wrap:wrap;}
+  .stat{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:16px 20px; flex:1; min-width:140px; box-shadow:var(--shadow);}
+  .stat .num{font-family:var(--serif); font-size:28px; font-weight:600; line-height:1;}
+  .stat .lbl{font-size:11.5px; color:var(--ink-soft); margin-top:6px; font-weight:500;}
+
+  /* ---------- Dashboard ---------- */
+  .dash-head{display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:22px; flex-wrap:wrap; gap:12px;}
+  .dash-head h1{font-family:var(--serif); font-size:30px; font-weight:600; margin:0;}
+  .toolbar{display:flex; gap:10px; margin-bottom:22px; flex-wrap:wrap; align-items:center;}
+  .toolbar input[type=text]{flex:1; min-width:200px;}
+  .toolbar select{width:auto; min-width:130px;}
+  .viewtoggle{display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; flex:none;}
+  .viewtoggle button{background:var(--surface); border:none; padding:9px 12px; cursor:pointer; color:var(--ink-faint); font-size:14px;}
+  .viewtoggle button.active{background:var(--indigo); color:#fff;}
+
+  .grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(270px,1fr)); gap:16px;}
+  .grid.list-mode{grid-template-columns:1fr; gap:10px;}
+  .card{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:18px 18px 16px;
+    display:flex; flex-direction:column; gap:8px; cursor:pointer; transition:border-color .15s, transform .1s, box-shadow .15s;
+  }
+  .card:hover{border-color:var(--indigo); box-shadow:var(--shadow); transform:translateY(-1px);}
+  .list-mode .card{flex-direction:row; align-items:center; gap:16px; padding:14px 18px;}
+  .list-mode .card .rowtop{flex:1;}
+  .list-mode .card p.desc{display:none;}
+  .list-mode .card .meta{border-top:none; padding-top:0; margin-top:0; flex:none;}
+  .card .rowtop{display:flex; justify-content:space-between; align-items:flex-start; gap:8px;}
+  .card h3{margin:0; font-family:var(--serif); font-size:17px; font-weight:600;}
+  .badge{font-family:var(--mono); font-size:10px; text-transform:uppercase; padding:3px 8px; border-radius:20px; letter-spacing:.05em; white-space:nowrap; font-weight:500;}
+  .badge.pub{background:rgba(47,158,110,.12); color:var(--success);}
+  .badge.priv{background:var(--surface-sunk); color:var(--ink-faint);}
+  .badge.status{background:rgba(61,79,145,.1); color:var(--indigo);}
+  .card p.desc{font-size:13px; color:var(--ink-soft); margin:0; line-height:1.45; min-height:18px;}
+  .card .meta{font-family:var(--mono); font-size:11px; color:var(--ink-faint); display:flex; justify-content:space-between; gap:10px; margin-top:6px; border-top:1px dashed var(--line); padding-top:9px;}
+  .empty{text-align:center; padding:70px 20px; color:var(--ink-soft);}
+  .empty .cloud-big{width:56px; height:56px; margin:0 auto 14px; opacity:.5;}
+
+  /* ---------- Modal ---------- */
+  .overlay{position:fixed; inset:0; background:rgba(17,20,29,.5); display:flex; align-items:center; justify-content:center; z-index:50; padding:20px; backdrop-filter:blur(2px);}
+  .modal{background:var(--surface); border-radius:16px; width:460px; max-width:100%; padding:30px; max-height:85vh; overflow:auto; box-shadow:var(--shadow);}
+  .modal h2{font-family:var(--serif); margin:0 0 4px; font-size:22px; font-weight:600;}
+  .modal .close{float:right; background:none; border:none; font-size:20px; cursor:pointer; color:var(--ink-faint);}
+  .row2{display:flex; gap:12px;}
+  .row2 > div{flex:1;}
+  .checkline{display:flex; align-items:center; gap:8px; margin-top:18px;}
+  .checkline input{width:auto;}
+  .checkline label{margin:0; text-transform:none; font-size:13px; color:var(--ink); font-family:var(--sans);}
+
+  /* ---------- Project detail ---------- */
+  .back-link{font-family:var(--mono); font-size:12px; color:var(--ink-soft); cursor:pointer; margin-bottom:16px; display:inline-flex; align-items:center; gap:5px;}
+  .back-link:hover{color:var(--indigo);}
+  .detail-head{display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:6px;}
+  .detail-head h1{font-family:var(--serif); font-size:30px; font-weight:600; margin:0 0 6px;}
+  .detail-actions{display:flex; gap:8px; flex-wrap:wrap;}
+  .detail-meta{font-family:var(--mono); font-size:12px; color:var(--ink-soft); margin-bottom:22px;}
+  .tabs2{display:flex; gap:24px; border-bottom:1px solid var(--line); margin-bottom:22px;}
+  .tabs2 button{background:none; border:none; padding:10px 2px; font-family:var(--sans); font-size:13px; font-weight:600; color:var(--ink-faint); cursor:pointer; border-bottom:2px solid transparent;}
+  .tabs2 button.active{color:var(--indigo); border-bottom-color:var(--coral);}
+
+  .dropzone{border:1.5px dashed var(--line); border-radius:12px; padding:30px; text-align:center; color:var(--ink-soft); font-size:13px; margin-bottom:20px; background:var(--surface-sunk);}
+  .dropzone.drag{border-color:var(--coral); background:rgba(234,117,84,.08);}
+  .dropzone input{display:none;}
+  .dropzone label{display:inline; text-transform:none; margin:0; font-size:13px; color:var(--indigo); font-weight:600; text-decoration:underline; cursor:pointer;}
+
+  .filecard{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:10px;}
+  .filecard .fhead{display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px;}
+  .fname{font-family:var(--mono); font-size:13.5px; font-weight:500;}
+  .tiny{font-family:var(--mono); font-size:11px; color:var(--ink-faint);}
+  .link-btn{background:none; border:none; color:var(--indigo); cursor:pointer; font-size:12px; font-family:var(--sans); font-weight:600; padding:5px 8px; border-radius:5px;}
+  .link-btn:hover{background:var(--surface-sunk);}
+  .link-btn.danger{color:var(--danger);}
+
+  /* strata = signature version visualization */
+  .strata{display:flex; flex-direction:column-reverse; gap:2px;}
+  .stratum{display:flex; align-items:center; gap:10px; font-size:11.5px;}
+  .stratum .bar{height:7px; border-radius:3px; background:var(--indigo); opacity:.35;}
+  .stratum:last-child .bar{opacity:1;}
+  .stratum .lbl{font-family:var(--mono); color:var(--ink-faint); white-space:nowrap;}
+
+  .activity-item{display:flex; gap:12px; padding:11px 0; border-bottom:1px solid var(--line); font-size:13px;}
+  .activity-item:last-child{border-bottom:none;}
+  .activity-dot{width:7px; height:7px; border-radius:50%; background:var(--coral); margin-top:6px; flex:none;}
+  .activity-item .who{font-weight:600;}
+  .activity-item .when{font-family:var(--mono); font-size:11px; color:var(--ink-faint); margin-left:auto; white-space:nowrap;}
+
+  .share-box{background:var(--surface-sunk); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:22px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;}
+  .share-box input{flex:1; min-width:200px; font-family:var(--mono); font-size:12px; background:var(--surface);}
+
+  .settings-form .btn.full{margin-top:24px;}
+
+  @media (max-width: 760px){
+    .app{flex-direction:column;}
+    nav.rail{width:100%; flex-direction:row; align-items:center; padding:12px 16px; overflow-x:auto;}
+    .rail-brand{padding:4px 12px 4px 0;}
+    .rail-spacer{display:none;}
+    .rail-bottom{flex-direction:row; border-top:none; border-left:1px solid var(--line); padding-top:0; padding-left:12px;}
+    main.content{padding:22px;}
+  }
+</style>
+</head>
+<body>
+<div id="root" class="app"></div>
+
+<script>
+const API = '/api';
+const CLOUD_SVG = `<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M9 22c-3.3 0-6-2.7-6-6 0-3 2.2-5.5 5.1-5.9C8.9 6.6 12.1 4 16 4c4.4 0 8 3.4 8.4 7.7 2.7.6 4.6 3 4.6 5.8 0 3.3-2.7 6-6 6H9z" fill="var(--indigo)"/>
+  <path d="M9 22c-3.3 0-6-2.7-6-6 0-3 2.2-5.5 5.1-5.9" stroke="var(--coral)" stroke-width="1.4" fill="none" opacity=".6"/>
+</svg>`;
+
+let state = {
+  token: localStorage.getItem('cv_token') || null,
+  user: JSON.parse(localStorage.getItem('cv_user') || 'null'),
+  theme: localStorage.getItem('cv_theme') || 'light',
+  view: 'dashboard',
+  projects: [],
+  activeProject: null,
+  detailTab: 'files',
+  search: '', filterStatus: '', filterVisibility: '', sortBy: 'updated',
+  viewMode: localStorage.getItem('cv_viewmode') || 'grid',
+  authMode: 'login', authError: '',
+  showCreateModal: false,
+};
+document.documentElement.classList.toggle('dark', state.theme === 'dark');
+
+async function api(path, opts = {}) {
+  const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+  if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
+  const res = await fetch(API + path, Object.assign({}, opts, { headers }));
+  let data = null;
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) throw new Error((data && data.error) || 'Request failed');
+  return data;
+}
+
+function fmtDate(iso) { return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
+function fmtSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+function timeAgo(iso) {
+  const secs = Math.floor((Date.now() - new Date(iso)) / 1000);
+  if (secs < 60) return 'just now';
+  if (secs < 3600) return Math.floor(secs / 60) + 'm ago';
+  if (secs < 86400) return Math.floor(secs / 3600) + 'h ago';
+  return Math.floor(secs / 86400) + 'd ago';
+}
+function initials(name) { return (name || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase(); }
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function render() {
+  const root = document.getElementById('root');
+  if (!state.token) { root.innerHTML = renderAuth(); bindAuth(); return; }
+  root.innerHTML = renderShell();
+  bindShell();
+}
+
+// ---------- AUTH SCREEN ----------
+function renderAuth() {
+  return `
+  <div class="auth-wrap">
+    <div class="drift d1"></div><div class="drift d2"></div>
+    <div class="auth-card">
+      <div class="auth-brand"><span class="cloud">${CLOUD_SVG}</span><span>CloudVault</span></div>
+      <h1>${state.authMode === 'login' ? 'Welcome back' : 'Create your vault'}</h1>
+      <p class="sub">A centralized home for your project files — upload, version, search, and share with a link.</p>
+      <div class="tabs">
+        <button data-tab="login" class="${state.authMode === 'login' ? 'active' : ''}">Sign in</button>
+        <button data-tab="signup" class="${state.authMode === 'signup' ? 'active' : ''}">Create account</button>
+      </div>
+      <form id="authForm">
+        ${state.authMode === 'signup' ? `<label>Name</label><input name="name" required placeholder="Sathvika Reddy">` : ''}
+        <label>Email</label>
+        <input name="email" type="email" required placeholder="you@example.com">
+        <label>Password</label>
+        <input name="password" type="password" required minlength="4" placeholder="At least 4 characters">
+        <button class="btn full" type="submit">${state.authMode === 'login' ? 'Sign in' : 'Create account'}</button>
+        ${state.authError ? `<div class="error-msg">${state.authError}</div>` : ''}
+      </form>
+    </div>
+  </div>`;
+}
+function bindAuth() {
+  document.querySelectorAll('.tabs button[data-tab]').forEach((b) => {
+    b.onclick = () => { state.authMode = b.dataset.tab; state.authError = ''; render(); };
+  });
+  const form = document.getElementById('authForm');
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const body = Object.fromEntries(fd.entries());
+    try {
+      const data = await api(state.authMode === 'login' ? '/login' : '/signup', { method: 'POST', body: JSON.stringify(body) });
+      state.token = data.token; state.user = data.user;
+      localStorage.setItem('cv_token', data.token);
+      localStorage.setItem('cv_user', JSON.stringify(data.user));
+      state.authError = '';
+      await loadProjects();
+      render();
+    } catch (err) { state.authError = err.message; render(); }
+  };
+}
+function logout() {
+  state.token = null; state.user = null; state.projects = []; state.view = 'dashboard';
+  localStorage.removeItem('cv_token'); localStorage.removeItem('cv_user');
+  render();
+}
+function toggleTheme() {
+  state.theme = state.theme === 'light' ? 'dark' : 'light';
+  localStorage.setItem('cv_theme', state.theme);
+  document.documentElement.classList.toggle('dark', state.theme === 'dark');
+  render();
+}
+
+// ---------- SHELL ----------
+function renderShell() {
+  return `
+  <nav class="rail">
+    <div class="rail-brand"><span class="cloud">${CLOUD_SVG}</span>CloudVault</div>
+    <div class="rail-link ${state.view === 'dashboard' ? 'active' : ''}" id="navDashboard"><span class="dot"></span>Dashboard</div>
+    <div class="rail-spacer"></div>
+    <div class="rail-bottom">
+      <div class="theme-toggle" id="themeToggle">Dark mode<span class="switch"></span></div>
+      <div class="user-chip" id="userChip">
+        <div class="avatar">${initials(state.user.name)}</div>
+        <div class="name">${escapeHtml(state.user.name)}</div>
+      </div>
+    </div>
+  </nav>
+  <main class="content" id="mainArea"></main>
+  `;
+}
+function bindShell() {
+  document.getElementById('navDashboard').onclick = () => { state.view = 'dashboard'; render(); };
+  document.getElementById('themeToggle').onclick = toggleTheme;
+  document.getElementById('userChip').onclick = () => { if (confirm('Sign out of CloudVault?')) logout(); };
+  const mainArea = document.getElementById('mainArea');
+  mainArea.innerHTML = state.view === 'dashboard' ? renderDashboard() : renderDetail();
+  if (state.view === 'dashboard') bindDashboard(); else bindDetail();
+  if (state.showCreateModal) {
+    document.body.insertAdjacentHTML('beforeend', renderCreateModal());
+    bindCreateModal();
+  }
+}
+
+// ---------- DASHBOARD ----------
+function applyFilters(list) {
+  let out = [...list];
+  if (state.filterStatus) out = out.filter(p => p.status === state.filterStatus);
+  if (state.filterVisibility) out = out.filter(p => (state.filterVisibility === 'public') === p.isPublic);
+  if (state.sortBy === 'name') out.sort((a, b) => a.name.localeCompare(b.name));
+  else if (state.sortBy === 'status') out.sort((a, b) => a.status.localeCompare(b.status));
+  else out.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+  return out;
+}
+function renderDashboard() {
+  const filtered = applyFilters(state.projects);
+  const totalFiles = state.projects.reduce((s, p) => s + p.fileCount, 0);
+  const publicCount = state.projects.filter(p => p.isPublic).length;
+  return `
+  <div class="stats">
+    <div class="stat"><div class="num">${state.projects.length}</div><div class="lbl">Total projects</div></div>
+    <div class="stat"><div class="num">${totalFiles}</div><div class="lbl">Files stored</div></div>
+    <div class="stat"><div class="num">${publicCount}</div><div class="lbl">Public / shared</div></div>
+  </div>
+  <div class="dash-head">
+    <h1>Your projects</h1>
+    <button class="btn coral" id="newProjectBtn">+ New project</button>
+  </div>
+  <div class="toolbar">
+    <input type="text" id="searchInput" placeholder="Search by name, description, tag or filename…" value="${state.search}">
+    <select id="statusFilter">
+      <option value="">All statuses</option>
+      <option value="Planning" ${state.filterStatus === 'Planning' ? 'selected' : ''}>Planning</option>
+      <option value="In Progress" ${state.filterStatus === 'In Progress' ? 'selected' : ''}>In Progress</option>
+      <option value="Complete" ${state.filterStatus === 'Complete' ? 'selected' : ''}>Complete</option>
+    </select>
+    <select id="visFilter">
+      <option value="">Public + private</option>
+      <option value="public" ${state.filterVisibility === 'public' ? 'selected' : ''}>Public only</option>
+      <option value="private" ${state.filterVisibility === 'private' ? 'selected' : ''}>Private only</option>
+    </select>
+    <select id="sortSelect">
+      <option value="updated" ${state.sortBy === 'updated' ? 'selected' : ''}>Recently updated</option>
+      <option value="name" ${state.sortBy === 'name' ? 'selected' : ''}>Name (A–Z)</option>
+      <option value="status" ${state.sortBy === 'status' ? 'selected' : ''}>Status</option>
+    </select>
+    <div class="viewtoggle">
+      <button data-mode="grid" class="${state.viewMode === 'grid' ? 'active' : ''}" title="Grid view">▦</button>
+      <button data-mode="list" class="${state.viewMode === 'list' ? 'active' : ''}" title="List view">☰</button>
+    </div>
+  </div>
+  ${filtered.length === 0 ? `
+    <div class="empty">
+      <div class="cloud-big">${CLOUD_SVG}</div>
+      <p>${state.projects.length === 0 ? 'No projects yet. Create your first project to start uploading files.' : 'No projects match your filters.'}</p>
+    </div>` : `
+    <div class="grid ${state.viewMode === 'list' ? 'list-mode' : ''}">
+      ${filtered.map(p => `
+        <div class="card" data-id="${p.id}">
+          <div class="rowtop">
+            <h3>${escapeHtml(p.name)}</h3>
+            <span class="badge ${p.isPublic ? 'pub' : 'priv'}">${p.isPublic ? 'Public' : 'Private'}</span>
+          </div>
+          <p class="desc">${escapeHtml(p.description || 'No description yet.')}</p>
+          <div class="meta">
+            <span class="badge status">${p.status}</span>
+            <span>${p.fileCount} file${p.fileCount === 1 ? '' : 's'} · ${fmtDate(p.updatedAt)}</span>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `}
+  `;
+}
+function bindDashboard() {
+  document.getElementById('newProjectBtn').onclick = () => { state.showCreateModal = true; render(); };
+  const search = document.getElementById('searchInput');
+  let t;
+  search.oninput = (e) => {
+    state.search = e.target.value;
+    clearTimeout(t);
+    t = setTimeout(async () => { await loadProjects(); render(); }, 250);
+  };
+  document.getElementById('statusFilter').onchange = (e) => { state.filterStatus = e.target.value; render(); };
+  document.getElementById('visFilter').onchange = (e) => { state.filterVisibility = e.target.value; render(); };
+  document.getElementById('sortSelect').onchange = (e) => { state.sortBy = e.target.value; render(); };
+  document.querySelectorAll('.viewtoggle button').forEach(b => {
+    b.onclick = () => { state.viewMode = b.dataset.mode; localStorage.setItem('cv_viewmode', state.viewMode); render(); };
+  });
+  document.querySelectorAll('.card').forEach((c) => {
+    c.onclick = async () => {
+      state.activeProject = await api('/projects/' + c.dataset.id);
+      state.detailTab = 'files';
+      state.view = 'detail';
+      render();
+      loadActivity();
+    };
+  });
+}
+
+// ---------- CREATE MODAL ----------
+function renderCreateModal() {
+  return `
+  <div class="overlay" id="createOverlay">
+    <div class="modal">
+      <button class="close" id="closeModal">&times;</button>
+      <h2>New project</h2>
+      <p class="tiny" style="margin-bottom:10px;">Give it a specific name — duplicate titles aren't allowed at registration.</p>
+      <form id="createForm">
+        <label>Project name</label>
+        <input name="name" required placeholder="e.g. CloudVault – Student Project Repository">
+        <label>Description</label>
+        <textarea name="description" rows="3" placeholder="What problem does this solve?"></textarea>
+        <div class="row2">
+          <div><label>Tech stack / tags</label><input name="techStack" placeholder="React, Node.js, MongoDB"></div>
+          <div><label>Status</label>
+            <select name="status">
+              <option>Planning</option>
+              <option selected>In Progress</option>
+              <option>Complete</option>
+            </select>
+          </div>
+        </div>
+        <div class="checkline"><input type="checkbox" name="isPublic" id="isPublic"><label for="isPublic">Make this project publicly viewable</label></div>
+        <button class="btn coral full" type="submit">Create project</button>
+      </form>
+    </div>
+  </div>`;
+}
+function bindCreateModal() {
+  const overlay = document.getElementById('createOverlay');
+  const close = () => { state.showCreateModal = false; overlay.remove(); };
+  document.getElementById('closeModal').onclick = close;
+  overlay.onclick = (e) => { if (e.target === overlay) close(); };
+  document.getElementById('createForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const body = {
+      name: fd.get('name'), description: fd.get('description'),
+      techStack: fd.get('techStack'), status: fd.get('status'),
+      isPublic: fd.get('isPublic') === 'on',
+    };
+    await api('/projects', { method: 'POST', body: JSON.stringify(body) });
+    close();
+    await loadProjects();
+    render();
+  };
+}
+
+// ---------- PROJECT DETAIL ----------
+function renderDetail() {
+  const p = state.activeProject;
+  if (!p) return '';
+  const files = Object.entries(p.files || {});
+  return `
+  <span class="back-link" id="backBtn">← All projects</span>
+  <div class="detail-head">
+    <div>
+      <h1>${escapeHtml(p.name)}</h1>
+      <div class="detail-meta">${p.techStack ? escapeHtml(p.techStack) + ' · ' : ''}${p.status} · created ${fmtDate(p.createdAt)}</div>
+    </div>
+    <div class="detail-actions">
+      <span class="badge ${p.isPublic ? 'pub' : 'priv'}">${p.isPublic ? 'Public' : 'Private'}</span>
+      <button class="btn ghost sm" id="togglePublicBtn">${p.isPublic ? 'Make private' : 'Make public'}</button>
+      <button class="btn danger sm" id="deleteProjectBtn">Delete</button>
+    </div>
+  </div>
+  <p style="max-width:640px; color:var(--ink-soft); font-size:14px;">${escapeHtml(p.description || '')}</p>
+
+  <div class="share-box">
+    <span class="tiny">SHARE LINK</span>
+    <input readonly value="${location.origin}/api/share/${p.shareToken}">
+    <button class="btn ghost sm" id="copyShareBtn">Copy</button>
+    <button class="btn ghost sm" id="rotateShareBtn">Rotate link</button>
+  </div>
+
+  <div class="tabs2">
+    <button data-tab="files" class="${state.detailTab === 'files' ? 'active' : ''}">Files</button>
+    <button data-tab="activity" class="${state.detailTab === 'activity' ? 'active' : ''}">Activity log</button>
+    <button data-tab="settings" class="${state.detailTab === 'settings' ? 'active' : ''}">Settings</button>
+  </div>
+
+  ${state.detailTab === 'files' ? renderFilesTab(files) :
+    state.detailTab === 'settings' ? renderSettingsTab(p) :
+    `<div id="activityList"><p class="tiny">Loading activity…</p></div>`}
+  `;
+}
+
+function renderFilesTab(files) {
+  return `
+    <div class="dropzone" id="dropzone">
+      Drag &amp; drop a file here, or <label>browse<input type="file" id="fileInput"></label>
+      — re-uploading the same filename adds a new version.
+    </div>
+    ${files.length === 0 ? `<p class="tiny">No files uploaded yet.</p>` : files.map(([name, versions]) => {
+      const latest = versions[versions.length - 1];
+      const maxV = versions.length;
+      return `
+      <div class="filecard" data-name="${escapeHtml(name)}">
+        <div class="fhead">
+          <div>
+            <div class="fname">${escapeHtml(name)}</div>
+            <div class="tiny">${fmtSize(latest.size)} · updated ${timeAgo(latest.uploadedAt)} by ${escapeHtml(latest.uploadedBy)}</div>
+          </div>
+          <div>
+            <button class="link-btn dl-btn">Download latest</button>
+            <button class="link-btn danger del-btn">Delete</button>
+          </div>
+        </div>
+        <div class="strata">
+          ${versions.map(v => `
+            <div class="stratum">
+              <div class="bar" style="width:${20 + (v.version / maxV) * 60}px"></div>
+              <span class="lbl">v${v.version} · ${fmtSize(v.size)} · ${fmtDate(v.uploadedAt)}</span>
+              ${v.version !== maxV ? `<button class="link-btn dl-old-btn" data-v="${v.version}" style="padding:2px 6px;">get this version</button>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      </div>`;
+    }).join('')}
+  `;
+}
+
+function renderSettingsTab(p) {
+  return `
+  <form id="settingsForm" class="settings-form" style="max-width:440px;">
+    <label>Project name</label>
+    <input name="name" value="${escapeHtml(p.name)}" required>
+    <label>Description</label>
+    <textarea name="description" rows="3">${escapeHtml(p.description || '')}</textarea>
+    <div class="row2">
+      <div><label>Tech stack / tags</label><input name="techStack" value="${escapeHtml(p.techStack || '')}"></div>
+      <div><label>Status</label>
+        <select name="status">
+          <option ${p.status === 'Planning' ? 'selected' : ''}>Planning</option>
+          <option ${p.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+          <option ${p.status === 'Complete' ? 'selected' : ''}>Complete</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn coral full" type="submit">Save changes</button>
+    <div id="settingsSaved" class="tiny" style="margin-top:10px; color:var(--success); display:none;">Saved.</div>
+  </form>`;
+}
+
+function bindDetail() {
+  document.getElementById('backBtn').onclick = () => { state.view = 'dashboard'; render(); };
+  document.getElementById('togglePublicBtn').onclick = async () => {
+    const p = state.activeProject;
+    const files = p.files;
+    state.activeProject = await api('/projects/' + p.id, { method: 'PATCH', body: JSON.stringify({ isPublic: !p.isPublic }) });
+    state.activeProject.files = files;
+    render();
+  };
+  document.getElementById('deleteProjectBtn').onclick = async () => {
+    if (!confirm('Delete this project and all its files? This cannot be undone.')) return;
+    await api('/projects/' + state.activeProject.id, { method: 'DELETE' });
+    state.view = 'dashboard'; state.activeProject = null;
+    await loadProjects();
+    render();
+  };
+  document.getElementById('copyShareBtn').onclick = (e) => {
+    const input = document.querySelector('.share-box input');
+    input.select(); document.execCommand('copy');
+    e.target.textContent = 'Copied!'; setTimeout(() => e.target.textContent = 'Copy', 1200);
+  };
+  document.getElementById('rotateShareBtn').onclick = async () => {
+    const data = await api('/projects/' + state.activeProject.id + '/share', { method: 'POST' });
+    state.activeProject.shareToken = data.shareToken;
+    render();
+  };
+  document.querySelectorAll('.tabs2 button').forEach((b) => {
+    b.onclick = () => { state.detailTab = b.dataset.tab; render(); if (state.detailTab === 'activity') loadActivity(); };
+  });
+
+  if (state.detailTab === 'files') {
+    const dz = document.getElementById('dropzone');
+    const input = document.getElementById('fileInput');
+    input.onchange = () => uploadFile(input.files[0]);
+    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('drag'); };
+    dz.ondragleave = () => dz.classList.remove('drag');
+    dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove('drag'); if (e.dataTransfer.files[0]) uploadFile(e.dataTransfer.files[0]); };
+
+    document.querySelectorAll('.filecard[data-name]').forEach((card) => {
+      const name = card.dataset.name;
+      const dl = card.querySelector('.dl-btn');
+      if (dl) dl.onclick = () => downloadFile(name);
+      const del = card.querySelector('.del-btn');
+      if (del) del.onclick = async () => {
+        if (!confirm(`Delete "${name}" and all its versions?`)) return;
+        await api(`/projects/${state.activeProject.id}/files/${encodeURIComponent(name)}`, { method: 'DELETE' });
+        state.activeProject = await api('/projects/' + state.activeProject.id);
+        render();
+      };
+      card.querySelectorAll('.dl-old-btn').forEach(btn => {
+        btn.onclick = (e) => { e.stopPropagation(); downloadFile(name, btn.dataset.v); };
+      });
+    });
+  } else if (state.detailTab === 'settings') {
+    document.getElementById('settingsForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const body = Object.fromEntries(fd.entries());
+      const files = state.activeProject.files;
+      state.activeProject = await api('/projects/' + state.activeProject.id, { method: 'PATCH', body: JSON.stringify(body) });
+      state.activeProject.files = files;
+      await loadProjects();
+      document.getElementById('settingsSaved').style.display = 'block';
+      document.querySelector('.detail-head h1').textContent = body.name;
+    };
+  } else {
+    loadActivity();
+  }
+}
+
+function uploadFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const base64 = reader.result.split(',')[1];
+    await api(`/projects/${state.activeProject.id}/files`, {
+      method: 'POST',
+      body: JSON.stringify({ filename: file.name, contentBase64: base64 }),
+    });
+    state.activeProject = await api('/projects/' + state.activeProject.id);
+    await loadProjects();
+    render();
+  };
+  reader.readAsDataURL(file);
+}
+
+function downloadFile(name, version) {
+  let url = `${API}/projects/${state.activeProject.id}/files/${encodeURIComponent(name)}`;
+  if (version) url += `?version=${version}`;
+  fetch(url, { headers: { Authorization: 'Bearer ' + state.token } })
+    .then(r => r.blob())
+    .then(blob => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+    });
+}
+
+async function loadActivity() {
+  if (!state.activeProject) return;
+  const list = await api('/projects/' + state.activeProject.id + '/activity');
+  const el = document.getElementById('activityList');
+  if (!el) return;
+  el.innerHTML = list.length === 0 ? `<p class="tiny">No activity yet.</p>` : list.map(a => `
+    <div class="activity-item">
+      <div class="activity-dot"></div>
+      <div><span class="who">${escapeHtml(a.userName)}</span> ${escapeHtml(a.action)}${a.detail ? ' — <span class="fname">' + escapeHtml(a.detail) + '</span>' : ''}</div>
+      <div class="when">${timeAgo(a.at)}</div>
+    </div>
+  `).join('');
+}
+
+async function loadProjects() {
+  const q = state.search ? `?search=${encodeURIComponent(state.search)}` : '';
+  state.projects = await api('/projects' + q);
+}
+
+// ---------- Boot ----------
+(async function boot() {
+  if (state.token) {
+    try { await loadProjects(); } catch (e) { logout(); return; }
+  }
+  render();
+})();
+</script>
+</body>
+</html>
